@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+artifacts/
+releases/
+data/
+*.pdb
+*.user
+*.suo
+.vs/
+.env
+.env.*
+AGENTS.md
+notes/
+tests/
+**/*_test.go
+scripts/test-*
