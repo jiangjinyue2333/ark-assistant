@@ -21,7 +21,7 @@
 | `src/ArkAssistant/Features/ModelDetails.cs` | 模型版本、开通状态和价格解释 |
 | `src/ArkAssistant/Features/ModelActivation.cs` | 基础服务开通流程 |
 | `src/ArkAssistant/Features/EndpointDeployment.cs` | 推理接入点创建与核对 |
-| `src/ArkAssistant/Features/AudioGeneration.cs` | 音频生成预览、提交和下载 |
+| `src/ArkAssistant/Features/AudioGeneration.cs` | 模型与接入点核对、请求预览、提交与结果解析 |
 | `src/ArkAssistant/Features/Recharge.cs` | 充值金额、账户、订单和支付状态 |
 | `src/ArkAssistant/Infrastructure/AppPaths.cs` | 安装与独立运行的数据路径 |
 | `src/ArkAssistant/Infrastructure/AppSettings.cs` | 设置读写和字段校验 |
@@ -31,12 +31,12 @@
 | `src/ArkAssistant/Integrations/ArkJson.cs` | JSON 字段和金额读取 |
 | `src/ArkAssistant/Integrations/ArkKeyMetadata.cs` | 密钥元数据和身份匹配 |
 | `src/ArkAssistant/Integrations/KeyApiClient.cs` | SDK 辅助程序与设备授权调用 |
-| `src/ArkAssistant/Integrations/AudioDownload.cs` | 音频来源、长度和格式校验 |
+| `src/ArkAssistant/Integrations/AudioDownload.cs` | 下载来源、文件长度和格式校验 |
 | `src/ArkAssistant/Integrations/RechargeImage.cs` | 支付图片下载与解码 |
 | `src/ArkAssistant/UI/MainForm.cs` | 主窗口、导航和共享内容列表 |
 | `src/ArkAssistant/UI/MainForm.Commands.cs` | 菜单、登录、设置、帮助和仓库链接 |
 | `src/ArkAssistant/UI/MainForm.Keys.cs` | 密钥操作与授权窗口衔接 |
-| `src/ArkAssistant/UI/MainForm.Audio.cs` | 音频生成界面流程 |
+| `src/ArkAssistant/UI/MainForm.Audio.cs` | 输入内容与保存目录校验、预览和确认窗口衔接 |
 | `src/ArkAssistant/UI/MainForm.Recharge.cs` | 充值入口与窗口焦点恢复 |
 | `src/ArkAssistant/UI/ContentListView.cs` | 共享原生内容列表与快捷键 |
 | `src/ArkAssistant/UI/NavigationListBox.cs` | 原生导航和无障碍子项编号 |
