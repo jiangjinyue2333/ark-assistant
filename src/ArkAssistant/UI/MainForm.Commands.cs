@@ -80,7 +80,7 @@ internal sealed partial class MainForm
         }
         if (CurrentPage is PageId.AudioModels or PageId.Catalog)
             items.Add(Command("生成音频(&G)", () => _ = GenerateAudioAsync(), AudioGeneration.CanSelect(Selected) && !modelRequestRunning));
-        if (CurrentPage is PageId.Fees or PageId.Balance or PageId.Bills)
+        if (CurrentPage is PageId.Fees or PageId.Balance or PageId.FreeQuota or PageId.Bills)
         {
             items.Add(Command("选择账期(&M)", EditSettings));
             items.Add(Command("充值(&P)", Recharge, CurrentScope.Length > 0 && !rechargeRunning && !authenticationRunning));
@@ -101,7 +101,7 @@ internal sealed partial class MainForm
     private void ShowAbout()
     {
         const string repository = "https://github.com/jiangjinyue2333/ark-assistant";
-        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.37\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
+        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.38\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
         detail.SuspendLayout();
         var link = new LinkLabel
         {

@@ -1,6 +1,6 @@
 # 项目结构
 
-版本：0.37。
+版本：0.38。
 
 方舟助手由 .NET 10 Windows Forms 主程序和 Go SDK 辅助程序组成。主程序通过独立进程调用官方工具；账户、业务流程与原生界面分层组织。
 
@@ -15,6 +15,7 @@
 | `src/ArkAssistant/Program.cs` | 应用启动和组件装配 |
 | `src/ArkAssistant/Features/Content.cs` | 页面、记录、分页和错误类型 |
 | `src/ArkAssistant/Features/PlatformContentSource.cs` | 账户、密钥、模型、费用和设置的数据来源 |
+| `src/ArkAssistant/Features/FreeQuota.cs` | 模型免费额度与资源包、分页查询和结果展示 |
 | `src/ArkAssistant/Features/KeyManagement.cs` | 密钥身份核对、创建、读取和删除 |
 | `src/ArkAssistant/Features/KeyEditing.cs` | 密钥编辑快照、并发变化检查和回读 |
 | `src/ArkAssistant/Features/KeyPermission.cs` | 模型与接入点权限规则 |

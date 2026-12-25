@@ -150,8 +150,10 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
             PageId.TextModels or PageId.AudioModels or PageId.ImageModels or PageId.VideoModels => Resources(await Query(["resources", "list", "--modality", page switch { PageId.AudioModels => "audio", PageId.ImageModels => "image", PageId.VideoModels => "video", _ => "text" }]), scope),
             PageId.Fees => new([
                 Group("balance", "账户余额", PageId.Balance, "可用余额、现金余额、欠费和冻结金额；不混同套餐配额。"),
+                Group("free-quota", "免费额度", PageId.FreeQuota, "各模型免费额度的剩余、已用、总量与资源包；数据可能延迟。"),
                 Group("bills", $"方舟账单 {config.BillingMonth}", PageId.Bills, "按账期分页查询方舟分账明细，不包含订阅产品；当日可能尚未出账。")], scope),
             PageId.Balance => Balance(await Query(["api", "billing.query_balance_acct", "--params", "{}"]), scope, profile),
+            PageId.FreeQuota => await LoadFreeQuotaAsync(config, scope, offset, cancellationToken),
             PageId.Bills => Bills(await Query(["billing", "list", "--start", config.BillingMonth, "--limit", "50", "--offset", offset.ToString(CultureInfo.InvariantCulture)]), scope, offset, config.BillingMonth),
             _ => throw new UserFacingException("此页面尚未接入。")
         };

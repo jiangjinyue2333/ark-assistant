@@ -2,7 +2,7 @@ using ArkAssistant.Infrastructure;
 
 namespace ArkAssistant.Features;
 
-internal enum PageId { Account, Keys, Models, Catalog, Endpoints, TextModels, AudioModels, ImageModels, VideoModels, Fees, Balance, Bills, Settings }
+internal enum PageId { Account, Keys, Models, Catalog, Endpoints, TextModels, AudioModels, ImageModels, VideoModels, Fees, Balance, FreeQuota, Bills, Settings }
 
 internal sealed record CloudKeyIdentity(string Id, string Sid, string Project);
 

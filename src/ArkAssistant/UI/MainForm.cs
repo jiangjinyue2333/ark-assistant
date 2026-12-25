@@ -41,7 +41,7 @@ internal sealed partial class MainForm : Form
         this.client = client;
         this.getSettings = getSettings;
         this.setSettings = setSettings;
-        Text = "方舟助手 0.37";
+        Text = "方舟助手 0.38";
         ClientSize = new(1000, 700);
         MinimumSize = new(600, 440);
         AutoScaleDimensions = new(96, 96);
