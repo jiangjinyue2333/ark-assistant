@@ -123,6 +123,7 @@ internal sealed partial class MainForm
 
     internal async Task DeleteKeyAsync(ContentRecord row)
     {
+        if (row.SpeechKey is not null) { await ChangeSpeechKeyAsync(row, editing: false); return; }
         if (CurrentPage != PageId.Keys || Selected != row || row.CloudKey is null && row.SecretId is null || authenticationRunning || keyRequestRunning) return;
         var requestGeneration = generation;
         var revision = selectionRevision;
@@ -171,6 +172,7 @@ internal sealed partial class MainForm
 
     internal async Task EditKeyAsync(ContentRecord row)
     {
+        if (row.SpeechKey is not null) { await ChangeSpeechKeyAsync(row, editing: true); return; }
         if (CurrentPage != PageId.Keys || Selected != row || row.CloudKey is null || authenticationRunning || keyRequestRunning) return;
         var requestGeneration = generation;
         var revision = selectionRevision;

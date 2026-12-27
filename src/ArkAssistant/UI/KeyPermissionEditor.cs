@@ -40,7 +40,7 @@ internal sealed class KeyPermissionEditor : TableLayoutPanel
         var label = models ? "模型" : "接入点";
         Mode.AccessibleName = label + "权限";
         Mode.Items.AddRange([models ? $"指定模型（最多 {KeyDraft.MaxExplicitModels} 个）" : "指定接入点",
-            $"全部{label}（含以后新增）", $"不允许任何{label}"]);
+            $"全部{(models ? "方舟模型" : label)}（含以后新增）", $"不允许任何{label}"]);
         if (initial.Deny) Mode.Items.Add("保留原规则：" + initial.Describe(label));
         Mode.SelectedIndex = initial.Deny ? 3 : initial.All ? 1 : initial.Ids.Count == 0 && !models ? 2 : 0;
         LoadButton.Text = models ? "加载模型(&L)" : "加载接入点(&R)";
@@ -84,10 +84,13 @@ internal sealed class KeyPermissionEditor : TableLayoutPanel
             List.Items.Clear();
             foreach (var row in catalog ?? [])
             {
+                if (models && row.Id == SpeechService.ModelId) continue;
                 var caption = models || row.Name == row.Id ? row.Name : $"{row.Name}，{row.Id}";
                 List.Items.Add(new ListViewItem(caption) { Tag = row.Id, Checked = selected.Remove(row.Id) });
             }
-            foreach (var id in selected) List.Items.Add(new ListViewItem(id) { Tag = id, Checked = true });
+            foreach (var id in selected)
+                List.Items.Add(new ListViewItem(models && id == SpeechService.ModelId
+                    ? "音频1.0（旧授权，需语音密钥）" : id) { Tag = id, Checked = true });
             if (List.Items.Count > 0) List.Items[0].Selected = List.Items[0].Focused = true;
         }
         finally { List.EndUpdate(); updating = false; UpdateState(); }

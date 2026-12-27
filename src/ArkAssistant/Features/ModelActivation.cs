@@ -4,7 +4,7 @@ using ArkAssistant.Integrations;
 
 namespace ArkAssistant.Features;
 
-internal sealed record ModelActivation(ContentRecord Model, AppSettings Settings, string Scope, string Description)
+internal sealed record ModelActivation(ContentRecord Model, AppSettings Settings, string Scope, string Description, SpeechActivation? Speech = null)
 {
     public string[] Arguments(bool preview) => preview
         ? ["models", "activate", Model.Id, "--sub-services", "base", "--dry-run"]

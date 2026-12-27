@@ -27,6 +27,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
 
     public async Task<ContentRecord> GetModelAsync(ContentRecord model, string expectedScope, CancellationToken cancellationToken)
     {
+        if (SpeechService.IsModel(model)) return await GetSpeechServiceAsync(model, expectedScope, cancellationToken);
         var config = settings();
         var before = await client.StatusAsync(config, cancellationToken);
         if (ArkClient.Scope(before) != expectedScope) throw new AccountChangedException();
@@ -40,6 +41,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
 
     public async Task<ModelActivation> PrepareActivationAsync(ContentRecord model, string expectedScope, CancellationToken cancellationToken)
     {
+        if (SpeechService.IsModel(model)) return await PrepareSpeechActivationAsync(model, expectedScope, cancellationToken);
         var detail = await GetModelAsync(model, expectedScope, cancellationToken);
         if (detail.State == "已开通") throw new UserFacingException("当前基础模型已开通，无需重复开通。可查询状态与价格查看权益。");
         var config = settings();
@@ -55,6 +57,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
 
     public async Task<ContentRecord> ActivateAsync(ModelActivation activation, CancellationToken cancellationToken)
     {
+        if (SpeechService.IsModel(activation.Model) || activation.Speech is not null) return await ActivateSpeechAsync(activation, cancellationToken);
         if (ArkClient.Scope(await client.StatusAsync(activation.Settings, cancellationToken)) != activation.Scope)
             throw new AccountChangedException();
         var sent = false;
@@ -78,6 +81,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
 
     public async Task<EndpointDeployment> PrepareDeploymentAsync(ContentRecord model, string name, string project, string expectedScope, CancellationToken cancellationToken)
     {
+        if (SpeechService.IsModel(model)) throw new UserFacingException("音频生成1.0通过豆包语音接口调用，无需创建方舟推理接入点。");
         if (string.IsNullOrWhiteSpace(name) || name.Length > 64 || name.Any(char.IsControl))
             throw new UserFacingException("接入点名称须为 1 至 64 个字符，不能含控制字符。");
         if (string.IsNullOrWhiteSpace(project) || project.Any(char.IsControl))
@@ -137,7 +141,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
         config = config with { Profile = profile.Text("name") };
         PageResult result = page switch
         {
-            PageId.Keys => Keys(await Query(["auth", "apikey"], keys: true), scope),
+            PageId.Keys => await KeysAsync(config, scope, cancellationToken),
             PageId.Models => new([
                 Group("catalog", "公共模型目录", PageId.Catalog, "公共目录不代表账户已开通。"),
                 Group("endpoints", "推理接入点", PageId.Endpoints, "当前账户与项目中的接入点。"),
@@ -186,13 +190,32 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
         return new(rows, logged ? ArkClient.Scope(status) : "logged-out");
     }
 
-    private PageResult Keys(JsonElement data, string scope)
+    private async Task<PageResult> KeysAsync(AppSettings config, string scope, CancellationToken token)
     {
-        var rows = data.Items().Select(item => new ContentRecord("ark:" + item.Text("id"), item.Text("name"), item.Text("status"),
+        var rows = new List<ContentRecord>();
+        var notices = new List<string>();
+        try
+        {
+            var data = await client.QueryAsync(config, ["auth", "apikey"], token, keys: true);
+            rows.AddRange(data.Items().Select(item => new ContentRecord("ark:" + item.Text("id"), item.Text("name"), "方舟，" + item.Text("status"),
             $"名称：{item.Text("name")}\r\n类型：方舟普通 Key（非 IAM Key）\r\n标识：{item.Text("id")}\r\n状态：{item.Text("status")}\r\n项目：{item.Text("project_name")}\r\nSID：{item.Text("sid")}\r\n模型权限：{item.Text("model_permissions")}\r\n接入点权限：{item.Text("endpoint_permissions")}",
-            CloudKey: new(item.Text("id"), item.Text("sid"), item.Text("project_name")))).ToList();
+            CloudKey: new(item.Text("id"), item.Text("sid"), item.Text("project_name")))));
+        }
+        catch (UserFacingException ex) { notices.Add("方舟密钥未加载：" + ex.Message); }
+        if (config.KeyProfile.Length == 0) notices.Add("语音密钥需先授权密钥管理。");
+        else
+        {
+            try
+            {
+                var speech = await LoadSpeechKeyRecordsAsync(scope, token);
+                rows.AddRange(speech.Items);
+                if (speech.Notice.Length > 0) notices.Add(speech.Notice);
+            }
+            catch (UserFacingException ex) { notices.Add("语音密钥未加载：" + ex.Message); }
+        }
+        token.ThrowIfCancellationRequested();
         rows.AddRange(secrets.List(scope));
-        return new(rows, scope, Notice: "云端权限来自平台返回；本地导入记录的权限未核实。");
+        return new(rows, scope, Notice: string.Join(" ", notices));
     }
 
     private static PageResult Catalog(JsonElement data, string scope, int offset)

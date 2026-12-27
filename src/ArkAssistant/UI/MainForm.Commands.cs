@@ -46,14 +46,15 @@ internal sealed partial class MainForm
         if (CurrentPage == PageId.Keys)
         {
             var canManage = CurrentScope.Length > 0 && !keyRequestRunning && !authenticationRunning;
-            items.Add(Command("新建密钥(&N)", () => _ = CreateKeyAsync(), canManage));
+            items.Add(Command("新建方舟密钥(&N)", () => _ = CreateKeyAsync(), canManage));
+            items.Add(Command("新建豆包语音密钥(&B)", () => _ = CreateSpeechKeyAsync(), canManage));
             items.Add(Command("导入已有密钥(&I)", ImportKey, CurrentScope.Length > 0));
             var selected = Selected;
-            var canRead = !keyRequestRunning && !authenticationRunning && (selected?.SecretId is not null || selected?.CloudKey is not null);
+            var canRead = !keyRequestRunning && !authenticationRunning && (selected?.SecretId is not null || selected?.CloudKey is not null || selected?.SpeechKey is not null);
             void Reveal(bool copy)
             {
                 if (CurrentPage == PageId.Keys && selected is not null && Selected?.Id == selected.Id &&
-                    Selected.CloudKey == selected.CloudKey && Selected.SecretId == selected.SecretId) _ = RevealKeyAsync(copy);
+                    Selected.CloudKey == selected.CloudKey && Selected.SecretId == selected.SecretId && Selected.SpeechKey == selected.SpeechKey) _ = RevealKeyAsync(copy);
                 else Status.Announce("所选密钥已改变，请重新打开记录菜单。");
             }
             items.Add(Command("查看完整值(&V)", () => Reveal(false), canRead));
@@ -62,21 +63,21 @@ internal sealed partial class MainForm
             {
                 if (selected is not null && ReferenceEquals(Selected, selected)) _ = EditKeyAsync(selected);
                 else Status.Announce("所选密钥已改变，请重新打开记录菜单。");
-            }, canManage && selected?.CloudKey is not null));
+            }, canManage && (selected?.CloudKey is not null || selected?.SpeechKey is not null)));
             items.Add(Command("删除密钥(&D)", () =>
             {
                 if (selected is not null && ReferenceEquals(Selected, selected)) _ = DeleteKeyAsync(selected);
                 else Status.Announce("所选密钥已改变，请重新打开记录菜单。");
-            }, canManage && (selected?.CloudKey is not null || selected?.SecretId is not null)));
+            }, canManage && (selected?.CloudKey is not null || selected?.SecretId is not null || selected?.SpeechKey is not null)));
             items.Add(Command("授权密钥管理(&K)", () => _ = AuthorizeKeysAsync(), canManage));
         }
         if (CurrentPage == PageId.Account)
             items.Add(Command("使用此账户配置(&S)", SwitchProfile, Selected?.Profile is not null));
         if (CurrentPage == PageId.Catalog)
         {
-            items.Add(Command("查询开通状态与价格(&Q)", () => _ = RefreshModelAsync(), Selected is not null && !modelRequestRunning));
-            items.Add(Command("开通基础服务(&A)", () => _ = ActivateModelAsync(), Selected is not null && Selected.State != "已开通" && !modelRequestRunning));
-            items.Add(Command("创建推理接入点(&D)", () => _ = DeployModelAsync(), Selected is not null && !modelRequestRunning));
+            items.Add(Command("查询开通状态与价格(&Q)", () => _ = RefreshModelAsync(), Selected is not null && !authenticationRunning && !modelRequestRunning));
+            items.Add(Command(SpeechService.IsModel(Selected) ? "开通音频服务(&A)" : "开通基础服务(&A)", () => _ = ActivateModelAsync(), Selected is not null && (Selected.State != "已开通" || SpeechService.IsModel(Selected)) && !authenticationRunning && !modelRequestRunning));
+            items.Add(Command("创建推理接入点(&D)", () => _ = DeployModelAsync(), Selected is not null && !SpeechService.IsModel(Selected) && !modelRequestRunning));
         }
         if (CurrentPage is PageId.AudioModels or PageId.Catalog)
             items.Add(Command("生成音频(&G)", () => _ = GenerateAudioAsync(), AudioGeneration.CanSelect(Selected) && !modelRequestRunning));
@@ -101,7 +102,7 @@ internal sealed partial class MainForm
     private void ShowAbout()
     {
         const string repository = "https://github.com/jiangjinyue2333/ark-assistant";
-        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.38\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
+        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.5\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
         detail.SuspendLayout();
         var link = new LinkLabel
         {
@@ -224,6 +225,11 @@ internal sealed partial class MainForm
                 Status.Announce("正在核对所选密钥并读取完整值。");
                 value = await source.ReadCloudKeyAsync(key, scope, lifetime.Token);
             }
+            else if (row.SpeechKey is { } speechKey)
+            {
+                Status.Announce("正在核对所选密钥并读取完整值。");
+                value = await source.ReadSpeechKeyAsync(speechKey, scope, lifetime.Token);
+            }
             else throw new UserFacingException("这条记录未取得完整值。");
             if (!Current()) return null;
             Status.Announce("所选密钥的完整值已核对。");
@@ -256,55 +262,115 @@ internal sealed partial class MainForm
         var requestGeneration = generation;
         var state = State(PageId.Catalog);
         var snapshot = state.Items;
+        var scope = CurrentScope;
         modelRequestRunning = true;
+        if (!Content.Focused) Content.Focus();
         Status.Announce("正在查询所选模型的开通状态与价格。");
         try
         {
-            var updated = await source.GetModelAsync(model, CurrentScope, lifetime.Token);
-            if (IsDisposed || requestGeneration != generation || !ReferenceEquals(snapshot, state.Items)) return;
-            if (CurrentPage == PageId.Catalog) RememberPosition();
+            var target = SelectSpeechProject(model, scope);
+            if (target is null || !Current()) return;
+            var updated = await PreparationForm.RunAsync(this, "查询模型状态与价格",
+                $"模型：{model.Name}\r\n正在查询开通状态与价格。按 Esc 取消。",
+                token => source.GetModelAsync(target, scope, token), lifetime.Token);
+            if (!Current()) return;
+            RememberPosition();
             state.Items = state.Items.Select(r => r.Id == model.Id ? updated : r).ToArray();
-            if (CurrentPage == PageId.Catalog)
-            {
-                Render(state);
-                Status.Announce("模型状态与价格已更新。正在阅读的文字保持原文。");
-            }
+            Render(state);
+            Status.Announce("模型状态与价格已更新。");
+            if (Selected?.Id == model.Id) ShowHelp("模型开通状态与价格", updated.Details);
         }
         catch (AccountChangedException)
         {
-            if (!IsDisposed && requestGeneration == generation) { ClearContext(); Status.Announce("账户上下文改变，已清除旧数据，请重新进入分类。"); }
+            if (!IsDisposed && requestGeneration == generation)
+            {
+                ClearContext();
+                Status.Announce("账户上下文改变，已清除旧数据，请重新进入分类。");
+                ShowHelp("查询模型失败", Status.Text);
+            }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { if (Current()) Status.Announce("已取消模型状态与价格查询。"); }
         catch (Exception ex) when (ex is UserFacingException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            if (!IsDisposed && requestGeneration == generation && CurrentPage == PageId.Catalog)
+            if (Current() && Selected?.Id == model.Id)
+            {
                 Status.Announce(ex is UserFacingException ? ex.Message : "模型返回数据无效，已保留原记录。");
+                if (ex is UserFacingException { RequiresKeyAuthorization: true } authorization) await OfferKeyAuthorizationAsync(authorization);
+                else ShowHelp("查询模型失败", Status.Text);
+            }
         }
         finally { modelRequestRunning = false; }
+        bool Current() => !IsDisposed && requestGeneration == generation && CurrentPage == PageId.Catalog &&
+            CurrentScope == scope && ReferenceEquals(snapshot, state.Items);
     }
 
     internal async Task ActivateModelAsync()
     {
         if (CurrentPage != PageId.Catalog || Selected is not { } model || authenticationRunning || modelRequestRunning) return;
         var requestGeneration = generation;
+        var scope = CurrentScope;
+        var revision = selectionRevision;
+        var snapshot = State(PageId.Catalog).Items;
         modelRequestRunning = true;
         if (!Content.Focused) Content.Focus();
         Status.Announce("正在核对模型并准备官方开通预览；尚未提交开通。");
         try
         {
-            var activation = await source.PrepareActivationAsync(model, CurrentScope, lifetime.Token);
-            if (IsDisposed || requestGeneration != generation || CurrentPage != PageId.Catalog || Selected?.Id != model.Id || !Content.Focused) return;
-            using var dialog = new ConfirmationForm("开通模型基础服务", activation.Description, async token =>
+            var target = SelectSpeechProject(model, scope);
+            if (target is null || !Current()) return;
+            var title = SpeechService.IsModel(model) ? "开通音频服务" : "开通模型基础服务";
+            var activation = await PreparationForm.RunAsync(this, "准备" + title,
+                $"模型：{model.Name}\r\n正在核对状态并准备开通预览，尚未提交开通。完成后显示确认窗口。\r\n按 Esc 取消。",
+                token => source.PrepareActivationAsync(target, scope, token), lifetime.Token);
+            if (!Current()) return;
+            using var dialog = new ConfirmationForm(title, activation.Description, async token =>
             {
-                await source.ActivateAsync(activation, token);
-                return "开通成功，已回读确认状态为可用。关闭后可查询状态与价格。";
-            });
+                var verified = await source.ActivateAsync(activation, token);
+                return "开通成功，已回读确认状态为可用。关闭后可查询状态与价格。" + (SpeechService.IsModel(verified) ? "\r\n\r\n" + verified.Details : "");
+            }, (error, owner) => OfferKeyAuthorizationAsync(error, owner));
             dialog.ShowDialog(this);
         }
-        catch (UserFacingException ex) { if (!IsDisposed && requestGeneration == generation && CurrentPage == PageId.Catalog) Status.Announce(ex.Message); }
-        catch (AccountChangedException) { if (!IsDisposed && requestGeneration == generation) { ClearContext(); Status.Announce("账户发生变化，请重新进入分类。"); } }
-        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is UserFacingException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            if (Current())
+            {
+                Status.Announce((ex is UserFacingException ? ex.Message : "模型返回数据无效，请刷新核对。") + "\r\n尚未提交开通。");
+                if (ex is UserFacingException { RequiresKeyAuthorization: true } authorization) await OfferKeyAuthorizationAsync(authorization);
+                else ShowHelp("开通模型失败", Status.Text);
+            }
+        }
+        catch (AccountChangedException)
+        {
+            if (!IsDisposed && requestGeneration == generation)
+            {
+                ClearContext();
+                Status.Announce("账户发生变化，尚未提交开通。请重新进入分类。");
+                ShowHelp("开通模型失败", Status.Text);
+            }
+        }
+        catch (OperationCanceledException) { if (Current()) Status.Announce("已取消开通准备，尚未提交开通。"); }
         finally { modelRequestRunning = false; }
+        bool Current() => !IsDisposed && requestGeneration == generation && CurrentPage == PageId.Catalog &&
+            CurrentScope == scope && revision == selectionRevision && ReferenceEquals(Selected, model) &&
+            ReferenceEquals(snapshot, State(PageId.Catalog).Items);
+    }
+
+    private ContentRecord? SelectSpeechProject(ContentRecord model, string scope)
+    {
+        if (!SpeechService.IsModel(model)) return model;
+        var current = scope.Split('|').Last();
+        if (current != "账号全部资源") return model with { ServiceProject = current };
+        var project = model.ServiceProject ?? "default";
+        using var input = new InputForm("音频生成1.0 所属项目",
+            [new("豆包语音项目名称(&P)", "项目名称", project)], values =>
+            {
+                KeyDraft.ValidateProject(values[0].Trim());
+                project = values[0].Trim();
+            });
+        input.Submit.Text = "继续(&S)";
+        input.Submit.AccessibleName = "继续";
+        if (input.ShowDialog(this) != DialogResult.OK) { Status.Announce("已取消，尚未查询或开通服务。"); return null; }
+        return model with { ServiceProject = project };
     }
 
     private async Task DeployModelAsync()

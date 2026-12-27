@@ -5,10 +5,11 @@ namespace ArkAssistant.Features;
 internal enum PageId { Account, Keys, Models, Catalog, Endpoints, TextModels, AudioModels, ImageModels, VideoModels, Fees, Balance, FreeQuota, Bills, Settings }
 
 internal sealed record CloudKeyIdentity(string Id, string Sid, string Project);
+internal sealed record SpeechKeyIdentity(string Id, string Project);
 
 internal sealed record ContentRecord(string Id, string Name, string State, string Details,
     PageId? Child = null, string? SecretId = null, string? Profile = null, string? ModelVersion = null, CloudKeyIdentity? CloudKey = null,
-    string? EndpointProject = null)
+    string? EndpointProject = null, string? ServiceProject = null, SpeechKeyIdentity? SpeechKey = null)
 {
     public string Caption => string.IsNullOrEmpty(State) ? Name : $"{Name}，{State}";
 }
@@ -26,12 +27,18 @@ internal interface IContentSource
     Task LogoutKeysAsync(CancellationToken token);
     Task<KeyCreation> PrepareCreateKeyAsync(KeyDraft draft, string scope, CancellationToken token);
     Task<ContentRecord> CreateKeyAsync(KeyCreation operation, CancellationToken token);
+    Task<SpeechKeyCreation> PrepareCreateSpeechKeyAsync(SpeechKeyDraft draft, string scope, CancellationToken token);
+    Task<string> CreateSpeechKeyAsync(SpeechKeyCreation operation, CancellationToken token);
+    Task<SpeechKeyChange> PrepareSpeechKeyChangeAsync(ContentRecord row, string scope, CancellationToken token);
+    Task EditSpeechKeyAsync(SpeechKeyChange operation, SpeechKeyEditDraft draft, CancellationToken token);
+    Task DeleteSpeechKeyAsync(SpeechKeyChange operation, CancellationToken token);
     Task<KeyDeletion> PrepareDeleteKeyAsync(ContentRecord row, string scope, CancellationToken token);
     Task DeleteKeyAsync(KeyDeletion operation, CancellationToken token);
     Task<KeyEdit> PrepareEditKeyAsync(ContentRecord row, string scope, CancellationToken token);
     Task EditKeyAsync(KeyEdit operation, KeyDraft draft, CancellationToken token);
     Task<PageResult> LoadAsync(PageId page, int offset, CancellationToken cancellationToken);
     Task<string> ReadCloudKeyAsync(CloudKeyIdentity key, string expectedScope, CancellationToken token);
+    Task<string> ReadSpeechKeyAsync(SpeechKeyIdentity key, string expectedScope, CancellationToken token);
     Task<ContentRecord> GetModelAsync(ContentRecord model, string expectedScope, CancellationToken cancellationToken);
     Task<ModelActivation> PrepareActivationAsync(ContentRecord model, string expectedScope, CancellationToken cancellationToken);
     Task<ContentRecord> ActivateAsync(ModelActivation activation, CancellationToken cancellationToken);

@@ -1,6 +1,6 @@
 # 项目结构
 
-版本：0.38。
+版本：0.5。
 
 方舟助手由 .NET 10 Windows Forms 主程序和 Go SDK 辅助程序组成。主程序通过独立进程调用官方工具；账户、业务流程与原生界面分层组织。
 
@@ -19,6 +19,10 @@
 | `src/ArkAssistant/Features/KeyManagement.cs` | 密钥身份核对、创建、读取和删除 |
 | `src/ArkAssistant/Features/KeyEditing.cs` | 密钥编辑快照、并发变化检查和回读 |
 | `src/ArkAssistant/Features/KeyPermission.cs` | 模型与接入点权限规则 |
+| `src/ArkAssistant/Features/SpeechKeys.cs` | 豆包语音密钥创建、完整值读取和身份核对 |
+| `src/ArkAssistant/Features/SpeechKeyListing.cs` | 项目范围内的语音密钥分页与列表记录 |
+| `src/ArkAssistant/Features/SpeechKeyManagement.cs` | 语音密钥编辑、删除、并发变化核对和结果回读 |
+| `src/ArkAssistant/Features/SpeechService.cs` | 豆包语音服务目录、状态与开通流程 |
 | `src/ArkAssistant/Features/ModelDetails.cs` | 模型版本、开通状态和价格解释 |
 | `src/ArkAssistant/Features/ModelActivation.cs` | 基础服务开通流程 |
 | `src/ArkAssistant/Features/EndpointDeployment.cs` | 推理接入点创建与核对 |
@@ -37,6 +41,7 @@
 | `src/ArkAssistant/UI/MainForm.cs` | 主窗口、导航和共享内容列表 |
 | `src/ArkAssistant/UI/MainForm.Commands.cs` | 菜单、登录、设置、帮助和仓库链接 |
 | `src/ArkAssistant/UI/MainForm.Keys.cs` | 密钥操作与授权窗口衔接 |
+| `src/ArkAssistant/UI/MainForm.SpeechKeys.cs` | 语音密钥列表、创建、编辑与删除窗口衔接 |
 | `src/ArkAssistant/UI/MainForm.Audio.cs` | 输入内容与保存目录校验、预览和确认窗口衔接 |
 | `src/ArkAssistant/UI/MainForm.Recharge.cs` | 充值入口与窗口焦点恢复 |
 | `src/ArkAssistant/UI/ContentListView.cs` | 共享原生内容列表与快捷键 |
@@ -45,6 +50,7 @@
 | `src/ArkAssistant/UI/ModelListView.cs` | 原生模型勾选列表 |
 | `src/ArkAssistant/UI/KeyCreationForm.cs` | 密钥创建与编辑窗口 |
 | `src/ArkAssistant/UI/KeyPermissionEditor.cs` | 模型和接入点权限选择 |
+| `src/ArkAssistant/UI/SpeechKeyEditForm.cs` | 语音密钥名称与启用状态编辑 |
 | `src/ArkAssistant/UI/PreparationForm.cs` | 可取消的操作准备窗口 |
 | `src/ArkAssistant/UI/DeviceCodeForm.cs` | 设备码、复制、等待和授权结果 |
 | `src/ArkAssistant/UI/RechargeForm.cs` | 金额、支付渠道和原订单输入 |
@@ -61,6 +67,8 @@
 | --- | --- |
 | `src/ArkKeyApi/main.go` | 官方 Provider、有限 SDK 动作、固定服务地址及错误处理 |
 | `src/ArkKeyApi/recharge.go` | 充值与支付动作的请求字段和路由 |
+| `src/ArkKeyApi/speech.go` | 豆包语音服务与密钥动作、字段白名单和固定接口版本 |
+| `src/ArkKeyApi/projects.go` | 当前主体的项目查询与参数校验 |
 | `src/ArkKeyApi/go.mod` | 固定 Go SDK 依赖版本 |
 | `src/ArkKeyApi/go.sum` | Go 模块完整性摘要 |
 

@@ -38,9 +38,9 @@ func invoke(args []string) (interface{}, error) {
 	}
 	action := args[0]
 	switch action {
-	case "GetCallerIdentity", "ListApiKeys", "GetRawApiKey", "CreateApiKey", "DeleteApiKey", "UpdateApiKey":
+	case "GetCallerIdentity", "ListApiKeys", "GetRawApiKey", "CreateApiKey", "DeleteApiKey", "UpdateApiKey", "ListProjects":
 	default:
-		if !rechargeAction(action) {
+		if !rechargeAction(action) && !speechAction(action) {
 			return nil, errors.New("unsupported action")
 		}
 	}
@@ -55,6 +55,20 @@ func invoke(args []string) (interface{}, error) {
 	}
 	request := universal.RequestUniversal{ServiceName: "ark", Action: action,
 		Version: "2024-01-01", HttpMethod: universal.POST, ContentType: universal.ApplicationJSON}
+	if action == "ListProjects" {
+		var err error
+		request, err = projectListRequest(body)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if speechAction(action) {
+		var err error
+		request, err = speechRequest(action, body)
+		if err != nil {
+			return nil, err
+		}
+	}
 	// Validate financial requests before even loading credentials.
 	if rechargeAction(action) {
 		if _, err := rechargeRequest(volcengine.NewConfig(), action, body); err != nil {
@@ -103,6 +117,9 @@ func main() {
 		code := "KeyManagementFailed"
 		if len(os.Args) > 1 && rechargeAction(os.Args[1]) {
 			code = "RechargeFailed"
+		}
+		if len(os.Args) > 1 && speechAction(os.Args[1]) {
+			code = "SpeechServiceFailed"
 		}
 		if err.Error() == "login required" {
 			code = "KeyManagementLoginRequired"

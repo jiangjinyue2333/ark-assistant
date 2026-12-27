@@ -41,7 +41,7 @@ internal sealed partial class MainForm : Form
         this.client = client;
         this.getSettings = getSettings;
         this.setSettings = setSettings;
-        Text = "方舟助手 0.38";
+        Text = "方舟助手 0.5";
         ClientSize = new(1000, 700);
         MinimumSize = new(600, 440);
         AutoScaleDimensions = new(96, 96);
@@ -228,7 +228,7 @@ internal sealed partial class MainForm : Form
         if (row is null) return;
         if (row.Child.HasValue) { await NavigateAsync(row.Child.Value, child: true); return; }
         var details = row.Details;
-        if (CurrentPage == PageId.Keys && (row.CloudKey is not null || row.SecretId is not null))
+        if (CurrentPage == PageId.Keys && (row.CloudKey is not null || row.SecretId is not null || row.SpeechKey is not null))
         {
             if (keyRequestRunning || authenticationRunning) return;
             var requestGeneration = generation;
@@ -290,10 +290,10 @@ internal sealed partial class MainForm : Form
         if (!MenuVisible)
         {
             if (keyData == (Keys.Control | Keys.C) && Content.Focused && CurrentPage == PageId.Keys &&
-                (Selected?.CloudKey is not null || Selected?.SecretId is not null))
+                (Selected?.CloudKey is not null || Selected?.SecretId is not null || Selected?.SpeechKey is not null))
             { _ = RevealKeyAsync(true); return true; }
             if (keyData == Keys.Delete && Content.Focused && CurrentPage == PageId.Keys &&
-                Selected is { } row && (row.CloudKey is not null || row.SecretId is not null))
+                Selected is { } row && (row.CloudKey is not null || row.SecretId is not null || row.SpeechKey is not null))
             { _ = DeleteKeyAsync(row); return true; }
             if (keyData is Keys.Escape or Keys.Back) { GoBack(); return true; }
             if (keyData == Keys.F5) { _ = RefreshAsync(); return true; }

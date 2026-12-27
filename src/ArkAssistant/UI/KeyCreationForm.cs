@@ -15,7 +15,7 @@ internal sealed class KeyCreationForm : Form
         KeyDraft? initial = null, IReadOnlyList<ContentRecord>? models = null)
     {
         SuspendLayout();
-        Text = initial is null ? "新建密钥" : "编辑密钥";
+        Text = initial is null ? "新建方舟密钥" : "编辑方舟密钥";
         ClientSize = new(720, 620); MinimumSize = new(570, 480);
         AutoScaleDimensions = new(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterParent;
@@ -36,7 +36,7 @@ internal sealed class KeyCreationForm : Form
         var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, TabIndex = 6, TabStop = false };
         buttons.Controls.AddRange([Submit, cancel]); layout.Controls.Add(buttons);
         var status = new StatusLabel(); layout.Controls.Add(status); Controls.Add(layout);
-        status.Announce("指定资源时可加载列表，用空格勾选。“全选”只勾选当前模型。");
+        status.Announce("空格勾选，全选仅影响当前列表。音频1.0请用“新建豆包语音密钥”。");
         Project.TextChanged += (_, _) => Endpoints.ResetProject();
         Models.LoadButton.Click += async (_, _) => await LoadAsync(Models, PageId.Catalog, "模型");
         Endpoints.LoadButton.Click += async (_, _) => await LoadAsync(Endpoints, PageId.Endpoints, "接入点");
@@ -51,7 +51,8 @@ internal sealed class KeyCreationForm : Form
                 if (IsDisposed || lifetime.IsCancellationRequested) return;
                 if (items.Length == 0) { status.Announce($"没有查到可选的{label}，已保留现有选择。"); return; }
                 editor.SetCatalog(items);
-                status.Announce($"已加载 {items.Length} 个{label}，用空格勾选。");
+                status.Announce($"已加载 {editor.List.Items.Count} 个{label}，用空格勾选。" +
+                    (page == PageId.Catalog ? "音频1.0需豆包语音密钥。" : ""));
                 editor.List.Focus();
             }
             catch (AccountChangedException) { ContextChanged = true; Close(); }

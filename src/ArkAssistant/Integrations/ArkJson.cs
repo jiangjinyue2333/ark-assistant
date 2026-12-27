@@ -85,6 +85,7 @@ internal static class ArkJson
             "KeyManagementLoginRequired" => "尚未完成密钥管理授权，或授权已经失效。",
             "KeyManagementFailed" => "密钥管理请求未通过，请核对官方授权及网络连接，并先刷新确认云端状态。",
             "RechargeFailed" => "充值请求未通过，请核对官方授权及网络连接；如已取得订单号，请查询原订单，不要重复下单。",
+            "SpeechServiceFailed" => "豆包语音服务请求未通过，请核对官方授权及网络连接，并先查询服务状态。",
             "InternalServerError" => "官方接口返回内部错误，本次结果未确认。请保留已返回的订单或记录标识，不要重复提交。",
             "AccountOverdueError" or "OperationDenied.ServiceOverdue" or "InsufficientBalance" => "平台因账户余额或费用状态拒绝请求。请在官方费用中心核对；应用不会自动付款。",
             "InvalidApiKey" => "当前调用密钥未通过验证，请核对当前配置的密钥；管理登录成功不代表调用密钥有效。",
@@ -98,7 +99,9 @@ internal static class ArkJson
             message = "当前账户尚未启用分账。请在官方费用中心启用并等待初始化，再明确刷新；此处没有可核实的账单金额。";
         if (message.Length == 0 && code.Length == 0)
         {
-            if (Contains(text, "unauthorized", "not logged", "not configured", "expired", "login_required"))
+            if (Regex.IsMatch(text, "\\Amodel \"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\" has no available versions\\z", RegexOptions.CultureInvariant))
+                message = "官方工具报告所选模型没有可用版本，未能取得开通状态与价格。公共目录中的记录不代表已提供可调用版本；请在该模型的官方产品页面核对可用性与开通入口。";
+            else if (Contains(text, "unauthorized", "not logged", "not configured", "expired", "login_required"))
                 message = "认证未通过或已经失效，请核对当前登录与调用凭证。";
             else if (Contains(text, "AccessDenied", "Forbidden", "permission", "权限"))
                 message = "后台返回权限相关错误；请核对当前调用凭证与目标资源的访问权限。本次请求未确认成功。";

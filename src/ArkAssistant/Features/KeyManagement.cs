@@ -26,6 +26,9 @@ internal sealed record KeyDraft(string Name, string Project, KeyPermission Model
         if (initial is null || !Models.Matches(initial.Models))
         {
             Models.Validate("模型");
+            if (Models.Ids.Contains(SpeechService.ModelId) &&
+                (initial is null || initial.Models.Deny || !initial.Models.Ids.Contains(SpeechService.ModelId)))
+                throw new UserFacingException("音频1.0需豆包语音密钥，请使用“新建豆包语音密钥”。");
             if (Models.Ids.Count > MaxExplicitModels)
                 throw new UserFacingException($"指定模型最多 {MaxExplicitModels} 个，已勾选 {Models.Ids.Count} 个。请减少勾选，或明确选择“全部模型”（含以后新增的模型）。");
         }
