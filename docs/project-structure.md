@@ -1,6 +1,6 @@
 # 项目结构
 
-版本：0.5。
+版本：0.6。
 
 方舟助手由 .NET 10 Windows Forms 主程序和 Go SDK 辅助程序组成。主程序通过独立进程调用官方工具；账户、业务流程与原生界面分层组织。
 
@@ -16,6 +16,7 @@
 | `src/ArkAssistant/Features/Content.cs` | 页面、记录、分页和错误类型 |
 | `src/ArkAssistant/Features/PlatformContentSource.cs` | 账户、密钥、模型、费用和设置的数据来源 |
 | `src/ArkAssistant/Features/FreeQuota.cs` | 模型免费额度与资源包、分页查询和结果展示 |
+| `src/ArkAssistant/Features/SafeMode.cs` | 账户级安心用状态、身份与并发变化核对、单次提交和结果回读 |
 | `src/ArkAssistant/Features/KeyManagement.cs` | 密钥身份核对、创建、读取和删除 |
 | `src/ArkAssistant/Features/KeyEditing.cs` | 密钥编辑快照、并发变化检查和回读 |
 | `src/ArkAssistant/Features/KeyPermission.cs` | 模型与接入点权限规则 |
@@ -44,6 +45,8 @@
 | `src/ArkAssistant/UI/MainForm.SpeechKeys.cs` | 语音密钥列表、创建、编辑与删除窗口衔接 |
 | `src/ArkAssistant/UI/MainForm.Audio.cs` | 输入内容与保存目录校验、预览和确认窗口衔接 |
 | `src/ArkAssistant/UI/MainForm.Recharge.cs` | 充值入口与窗口焦点恢复 |
+| `src/ArkAssistant/UI/MainForm.SafeMode.cs` | 安心用入口、可取消查询、独立二次确认与焦点恢复 |
+| `src/ArkAssistant/UI/SafeModeForm.cs` | 原生勾选状态与显式开启、关闭操作 |
 | `src/ArkAssistant/UI/ContentListView.cs` | 共享原生内容列表与快捷键 |
 | `src/ArkAssistant/UI/NavigationListBox.cs` | 原生导航和无障碍子项编号 |
 | `src/ArkAssistant/UI/NativeMenus.cs` | Win32 主菜单、上下文菜单和子菜单 |
@@ -69,6 +72,7 @@
 | `src/ArkKeyApi/recharge.go` | 充值与支付动作的请求字段和路由 |
 | `src/ArkKeyApi/speech.go` | 豆包语音服务与密钥动作、字段白名单和固定接口版本 |
 | `src/ArkKeyApi/projects.go` | 当前主体的项目查询与参数校验 |
+| `src/ArkKeyApi/safe_mode.go` | 安心用查询、开启和关闭动作的字段白名单与固定接口版本 |
 | `src/ArkKeyApi/go.mod` | 固定 Go SDK 依赖版本 |
 | `src/ArkKeyApi/go.sum` | Go 模块完整性摘要 |
 

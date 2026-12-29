@@ -40,7 +40,7 @@ func invoke(args []string) (interface{}, error) {
 	switch action {
 	case "GetCallerIdentity", "ListApiKeys", "GetRawApiKey", "CreateApiKey", "DeleteApiKey", "UpdateApiKey", "ListProjects":
 	default:
-		if !rechargeAction(action) && !speechAction(action) {
+		if !rechargeAction(action) && !speechAction(action) && !safeModeAction(action) {
 			return nil, errors.New("unsupported action")
 		}
 	}
@@ -55,6 +55,13 @@ func invoke(args []string) (interface{}, error) {
 	}
 	request := universal.RequestUniversal{ServiceName: "ark", Action: action,
 		Version: "2024-01-01", HttpMethod: universal.POST, ContentType: universal.ApplicationJSON}
+	if safeModeAction(action) {
+		var err error
+		request, err = safeModeRequest(action, body)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if action == "ListProjects" {
 		var err error
 		request, err = projectListRequest(body)

@@ -86,6 +86,8 @@ internal sealed partial class MainForm
             items.Add(Command("选择账期(&M)", EditSettings));
             items.Add(Command("充值(&P)", Recharge, CurrentScope.Length > 0 && !rechargeRunning && !authenticationRunning));
         }
+        if (CurrentPage is PageId.Fees or PageId.Balance or PageId.FreeQuota or PageId.Bills or PageId.Models or PageId.Catalog)
+            items.Add(Command("安心用(&U)", () => _ = ManageSafeModeAsync(), CurrentScope.Length > 0 && !safeModeRequestRunning && !authenticationRunning));
         items.Add(new("其他(&T)", Children: () => [
             Command("本地设置(&S)", EditSettings),
             Command("检查工具版本(&V)", () => _ = CheckVersionAsync()),
@@ -102,7 +104,7 @@ internal sealed partial class MainForm
     private void ShowAbout()
     {
         const string repository = "https://github.com/jiangjinyue2333/ark-assistant";
-        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.5\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
+        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.6\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
         detail.SuspendLayout();
         var link = new LinkLabel
         {

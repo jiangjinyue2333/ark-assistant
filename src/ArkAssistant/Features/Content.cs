@@ -19,6 +19,8 @@ internal sealed record PageResult(IReadOnlyList<ContentRecord> Items, string Sco
 
 internal interface IContentSource
 {
+    Task<SafeModeChange> PrepareSafeModeAsync(string scope, CancellationToken token);
+    Task<SafeModeState> ChangeSafeModeAsync(SafeModeChange operation, CancellationToken token);
     Task<RechargeOperation> PrepareRechargeAsync(RechargeDraft draft, string scope, CancellationToken token);
     Task<RechargeOperation> PrepareExistingRechargeAsync(string payNo, string channel, string scope, CancellationToken token);
     Task<RechargeCode> CreateRechargeAsync(RechargeOperation operation, CancellationToken token);

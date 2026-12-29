@@ -30,7 +30,7 @@ foreach ($line in ($modules | Where-Object { $_ } | Sort-Object -Unique)) {
 $notices -join "`r`n`r`n" | Set-Content -LiteralPath (Join-Path $destination 'KeyApi-LICENSES.txt') -Encoding utf8
 [ordered]@{
     component='ArkAssistant Key API'; sdk='github.com/volcengine/volcengine-go-sdk v1.2.69'; compiler=(& $GoPath version)
-    source=@('main.go','recharge.go','speech.go','projects.go','go.mod','go.sum') | ForEach-Object { [ordered]@{ file=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $module $_)).Hash } }
+    source=@('main.go','recharge.go','speech.go','projects.go','safe_mode.go','go.mod','go.sum') | ForEach-Object { [ordered]@{ file=$_; sha256=(Get-FileHash -LiteralPath (Join-Path $module $_)).Hash } }
     executable_sha256=(Get-FileHash -LiteralPath (Join-Path $destination 'ArkKeyApi.exe')).Hash
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $destination 'keyapi-provenance.json') -Encoding utf8
 Write-Output 'PASS official SDK bridge: zero retries, fixed HTTPS endpoint, x64 standalone executable'

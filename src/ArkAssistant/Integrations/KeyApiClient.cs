@@ -20,12 +20,15 @@ internal sealed class KeyApiClient(IProcessRunner runner)
             throw new UserFacingException("官方接口返回缺少可核对的操作标识，未确认成功。");
         if (action == "ListProjects" && (metadata.Text("Service", "") != "iam" || metadata.Text("Version", "") != "2021-08-01"))
             throw new UserFacingException("项目查询响应的服务或版本不一致。");
+        if (action is "GetAutoSetFreeLimit" or "OpenAutoSetFreeLimit" or "CloseAutoSetFreeLimit" &&
+            (metadata.Text("Service", "") != "ark" || metadata.Text("Version", "") != "2024-01-01" || metadata.Text("Region", "") != "cn-beijing"))
+            throw new UserFacingException("安心用响应的服务、版本或地域不一致，未确认成功。");
         if (action is "ServiceStatus" or "ActivateService" or "ListAPIKeys" or "CreateAPIKey" or "UpdateAPIKey" or "DeleteAPIKey" &&
             (metadata.Text("Service", "") != "speech_saas_prod" || metadata.Text("Version", "") != "2025-05-20" || metadata.Text("Region", "") != "cn-beijing"))
             throw new UserFacingException("豆包语音响应的服务、版本或地域不一致，未确认成功。");
         if (!data.TryGetProperty("Result", out var value))
         {
-            if (action is "DeleteApiKey" or "UpdateApiKey" or "ActivateService" or "UpdateAPIKey" or "DeleteAPIKey") return JsonSerializer.SerializeToElement(new { });
+            if (action is "DeleteApiKey" or "UpdateApiKey" or "ActivateService" or "UpdateAPIKey" or "DeleteAPIKey" or "OpenAutoSetFreeLimit" or "CloseAutoSetFreeLimit") return JsonSerializer.SerializeToElement(new { });
             throw new UserFacingException("官方接口未返回结果，未确认成功。");
         }
         return value.Clone();
