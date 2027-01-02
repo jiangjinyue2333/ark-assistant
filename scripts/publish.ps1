@@ -1,4 +1,4 @@
-param([string]$Version = '0.6', [string]$OutputDirectory)
+param([string]$Version = '0.7.1', [string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if ($Version -notmatch '^\d+\.\d+(?:\.\d+)?$') { throw 'Use an explicit two- or three-part version.' }

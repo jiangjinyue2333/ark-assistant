@@ -104,7 +104,7 @@ internal sealed partial class MainForm
     private void ShowAbout()
     {
         const string repository = "https://github.com/jiangjinyue2333/ark-assistant";
-        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.6\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
+        using var detail = new DetailForm("关于方舟助手", $"方舟助手 0.7.1\r\nWindows x64\r\n许可证：GPL-3.0\r\n项目仓库：{repository}");
         detail.SuspendLayout();
         var link = new LinkLabel
         {
@@ -154,7 +154,7 @@ internal sealed partial class MainForm
         using var form = new InputForm("本地设置", [
             new("Ark CLI 路径(&T)", "Ark CLI 路径", settings.ArkPath),
             new("账户配置名称，留空使用默认(&P)", "账户配置", settings.Profile),
-            new("账期，年-月(&M)", "账期", settings.BillingMonth)], values =>
+            new("账期，如 2026-12 或 202612；留空自动使用本月(&M)", "账期", settings.BillingMonth)], values =>
         {
             if (string.IsNullOrWhiteSpace(values[0])) throw new FieldException(0, "请选择官方 Ark CLI 可执行文件。");
             string executable;
@@ -162,10 +162,15 @@ internal sealed partial class MainForm
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { throw new FieldException(0, "工具路径无效。"); }
             if (!File.Exists(executable) || !executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                 throw new FieldException(0, "该路径不是现有的 exe 文件。");
-            if (!DateTime.TryParseExact(values[2], "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ||
-                month > new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) || month < DateTime.Today.AddMonths(-24).AddDays(1 - DateTime.Today.Day))
-                throw new FieldException(2, "请输入最近 24 个月内的账期，格式为 yyyy-MM。");
-            var updated = settings with { ArkPath = values[0], Profile = values[1].Trim(), BillingMonth = values[2] };
+            var billingMonth = values[2].Trim();
+            if (billingMonth.Length > 0)
+            {
+                if (!DateTime.TryParseExact(billingMonth, ["yyyy-MM", "yyyyMM"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ||
+                    month > new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) || month < DateTime.Today.AddMonths(-24).AddDays(1 - DateTime.Today.Day))
+                    throw new FieldException(2, "请输入最近 24 个月内的账期，例如 2026-12 或 202612；留空自动使用本月。");
+                billingMonth = month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            }
+            var updated = settings with { ArkPath = values[0], Profile = values[1].Trim(), BillingMonth = billingMonth };
             settingsStore.Save(updated);
             setSettings(updated);
         });

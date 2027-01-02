@@ -85,6 +85,7 @@ internal static class ArkJson
             "KeyManagementLoginRequired" => "尚未完成密钥管理授权，或授权已经失效。",
             "KeyManagementFailed" => "密钥管理请求未通过，请核对官方授权及网络连接，并先刷新确认云端状态。",
             "RechargeFailed" => "充值请求未通过，请核对官方授权及网络连接；如已取得订单号，请查询原订单，不要重复下单。",
+            "BillingQueryFailed" => "账单查询未完成，请核对官方授权、所选账期及网络连接后刷新；查询失败不代表没有费用。",
             "SpeechServiceFailed" => "豆包语音服务请求未通过，请核对官方授权及网络连接，并先查询服务状态。",
             "InternalServerError" => "官方接口返回内部错误，本次结果未确认。请保留已返回的订单或记录标识，不要重复提交。",
             "AccountOverdueError" or "OperationDenied.ServiceOverdue" or "InsufficientBalance" => "平台因账户余额或费用状态拒绝请求。请在官方费用中心核对；应用不会自动付款。",

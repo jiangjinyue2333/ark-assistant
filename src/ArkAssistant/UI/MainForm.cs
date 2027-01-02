@@ -41,7 +41,7 @@ internal sealed partial class MainForm : Form
         this.client = client;
         this.getSettings = getSettings;
         this.setSettings = setSettings;
-        Text = "方舟助手 0.6";
+        Text = "方舟助手 0.7.1";
         ClientSize = new(1000, 700);
         MinimumSize = new(600, 440);
         AutoScaleDimensions = new(96, 96);
@@ -175,7 +175,11 @@ internal sealed partial class MainForm : Form
         catch (Exception ex) when (ex is UserFacingException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
         {
             if (requestGeneration == generation && !IsDisposed && CurrentPage == page)
-                Status.Announce($"查询失败：{(ex is UserFacingException ? ex.Message : "无法读取本地数据。")} {(state.RefreshedAt.HasValue ? $"保留上次数据，时间 {state.RefreshedAt:yyyy-MM-dd HH:mm:ss}。" : "尚无成功数据。")}");
+            {
+                state.Notice = $"查询失败：{(ex is UserFacingException ? ex.Message : "无法读取本地数据。")} {(state.RefreshedAt.HasValue ? $"保留上次数据，时间 {state.RefreshedAt:yyyy-MM-dd HH:mm:ss}。" : "尚无成功数据。")}";
+                Status.Announce(state.Notice);
+                UpdateSummary();
+            }
         }
     }
 
@@ -218,7 +222,7 @@ internal sealed partial class MainForm : Form
     private void UpdateSummary()
     {
         if (Summary.Focused || readingDetails) return;
-        Summary.Text = Selected?.Details ?? (CurrentPage is null ? "" : "当前没有可阅读的记录。") ;
+        Summary.Text = Selected?.Details ?? (CurrentPage is { } page ? "当前没有可阅读的记录。\r\n" + State(page).Notice : "");
         Summary.Select(0, 0);
     }
 

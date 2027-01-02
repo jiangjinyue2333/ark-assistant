@@ -20,6 +20,8 @@ internal sealed class KeyApiClient(IProcessRunner runner)
             throw new UserFacingException("官方接口返回缺少可核对的操作标识，未确认成功。");
         if (action == "ListProjects" && (metadata.Text("Service", "") != "iam" || metadata.Text("Version", "") != "2021-08-01"))
             throw new UserFacingException("项目查询响应的服务或版本不一致。");
+        if (action == "ListBill" && (metadata.Text("Service", "") != "billing" || metadata.Text("Version", "") != "2022-01-01" || metadata.Text("Region", "") != "cn-north-1"))
+            throw new UserFacingException("账单响应的服务、版本或地域不一致，未显示金额。");
         if (action is "GetAutoSetFreeLimit" or "OpenAutoSetFreeLimit" or "CloseAutoSetFreeLimit" &&
             (metadata.Text("Service", "") != "ark" || metadata.Text("Version", "") != "2024-01-01" || metadata.Text("Region", "") != "cn-beijing"))
             throw new UserFacingException("安心用响应的服务、版本或地域不一致，未确认成功。");

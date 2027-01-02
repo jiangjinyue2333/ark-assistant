@@ -38,7 +38,7 @@ func invoke(args []string) (interface{}, error) {
 	}
 	action := args[0]
 	switch action {
-	case "GetCallerIdentity", "ListApiKeys", "GetRawApiKey", "CreateApiKey", "DeleteApiKey", "UpdateApiKey", "ListProjects":
+	case "GetCallerIdentity", "ListApiKeys", "GetRawApiKey", "CreateApiKey", "DeleteApiKey", "UpdateApiKey", "ListProjects", "ListBill":
 	default:
 		if !rechargeAction(action) && !speechAction(action) && !safeModeAction(action) {
 			return nil, errors.New("unsupported action")
@@ -55,6 +55,13 @@ func invoke(args []string) (interface{}, error) {
 	}
 	request := universal.RequestUniversal{ServiceName: "ark", Action: action,
 		Version: "2024-01-01", HttpMethod: universal.POST, ContentType: universal.ApplicationJSON}
+	if action == "ListBill" {
+		var err error
+		request, err = billListRequest(body)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if safeModeAction(action) {
 		var err error
 		request, err = safeModeRequest(action, body)
@@ -90,6 +97,9 @@ func invoke(args []string) (interface{}, error) {
 		return nil, errors.New("profile mismatch")
 	}
 	cfg := apiConfig(credentials)
+	if action == "ListBill" {
+		cfg.WithRegion("cn-north-1")
+	}
 	if rechargeAction(action) {
 		request, err = rechargeRequest(cfg, action, body)
 		if err != nil {
@@ -122,6 +132,9 @@ func main() {
 	if err != nil {
 		// Never forward SDK diagnostics: they can contain request headers or secret values.
 		code := "KeyManagementFailed"
+		if len(os.Args) > 1 && os.Args[1] == "ListBill" {
+			code = "BillingQueryFailed"
+		}
 		if len(os.Args) > 1 && rechargeAction(os.Args[1]) {
 			code = "RechargeFailed"
 		}

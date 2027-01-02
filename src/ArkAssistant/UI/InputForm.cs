@@ -47,8 +47,12 @@ internal sealed class InputForm : Form
         Submit.Click += (_, _) =>
         {
             try { save(Inputs.Select(t => t.Text).ToArray()); saved = true; DialogResult = DialogResult.OK; Close(); }
-            catch (FieldException ex) { error.Announce(ex.Message); Inputs[ex.Index].Focus(); }
-            catch (UserFacingException ex) { error.Announce(ex.Message); Inputs[0].Focus(); }
+            catch (Exception ex) when (ex is FieldException or UserFacingException)
+            {
+                error.Announce(ex.Message);
+                using (var details = new DetailForm("无法保存", ex.Message)) details.ShowDialog(this);
+                Inputs[ex is FieldException field ? field.Index : 0].Focus();
+            }
         };
         Cancel.Click += (_, _) => Close();
         CancelButton = Cancel;

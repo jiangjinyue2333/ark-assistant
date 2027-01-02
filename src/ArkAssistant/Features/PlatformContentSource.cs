@@ -133,6 +133,7 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
     {
         var config = settings();
         if (page == PageId.Settings) return LocalSettings(config);
+        config = config with { BillingMonth = config.ResolveBillingMonth(DateTime.Today) };
         var status = await client.StatusAsync(config, cancellationToken);
         if (page == PageId.Account) return Account(status);
         var scope = ArkClient.Scope(status);
@@ -155,10 +156,10 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
             PageId.Fees => new([
                 Group("balance", "账户余额", PageId.Balance, "可用余额、现金余额、欠费和冻结金额；不混同套餐配额。"),
                 Group("free-quota", "免费额度", PageId.FreeQuota, "各模型免费额度的剩余、已用、总量与资源包；数据可能延迟。"),
-                Group("bills", $"方舟账单 {config.BillingMonth}", PageId.Bills, "按账期分页查询方舟分账明细，不包含订阅产品；当日可能尚未出账。")], scope),
+                Group("bills", $"账户账单 {config.BillingMonth}", PageId.Bills, "按账期查询当前账户各产品的普通账单，包含豆包语音，无需启用分账。账期在本地设置中选择，留空自动使用本月；新近用量可能尚未出账。")], scope),
             PageId.Balance => Balance(await Query(["api", "billing.query_balance_acct", "--params", "{}"]), scope, profile),
             PageId.FreeQuota => await LoadFreeQuotaAsync(config, scope, offset, cancellationToken),
-            PageId.Bills => Bills(await Query(["billing", "list", "--start", config.BillingMonth, "--limit", "50", "--offset", offset.ToString(CultureInfo.InvariantCulture)]), scope, offset, config.BillingMonth),
+            PageId.Bills => await LoadBillsAsync(config, scope, offset, cancellationToken),
             _ => throw new UserFacingException("此页面尚未接入。")
         };
         if (scope != ArkClient.Scope(await client.StatusAsync(config, cancellationToken)))
@@ -254,29 +255,9 @@ internal sealed partial class PlatformContentSource(Func<AppSettings> settings, 
                 $"项目：{field.Item2}\r\n金额：{value.Money(field.Item1)}\r\n币种：{currency}\r\n账户：{account}\r\n范围：账户资金，不是项目额度或套餐配额。" )).ToArray(), scope);
     }
 
-    internal static PageResult Bills(JsonElement data, string scope, int offset, string month)
-    {
-        if (data.TryGetProperty("partial_failures", out var failures) && failures.ValueKind == JsonValueKind.Array &&
-            failures.EnumerateArray().Any(f => !f.Text("reason", "").StartsWith("windowed sample (", StringComparison.Ordinal)))
-            throw new UserFacingException("账单包含未完成的分片，未将部分返回标记为完整账单。请缩小范围后重试。");
-        var items = data.Items().Select(item => new ContentRecord(BillIdentity(item, month), item.Text("ProductZh", item.Text("Product")), item.Money("PayableAmount") + " " + item.Text("Currency", "币种未取得"),
-            $"账期：{item.Text("BillPeriod")}\r\n日期：{item.Text("BillingDate")}\r\n产品：{item.Text("Product")}\r\n拆分项：{item.Text("SplitItemID")}\r\n应付：{item.Money("PayableAmount")}\r\n币种：{item.Text("Currency")}\r\n计量：{item.Text("Count")} {item.Text("Unit")}\r\n范围：方舟产品分账，不含订阅；当日可能尚未出账。" )).ToArray();
-        return new(items, scope, offset + items.Length < data.Number("total_records"), offset + items.Length,
-            "按账期加载部分分账明细；未汇总为全账户总账。费用缺失不按零处理。");
-    }
-
-    private static string BillIdentity(JsonElement item, string month)
-    {
-        var id = item.Text("BillID", "");
-        if (id.Length > 0) return id;
-        // shortcut: aggregation rows have no universal ID; reject ambiguous rows until the account provides a documented bill ID.
-        var fields = new[] { "BillPeriod", "BillingDate", "Product", "SplitItemID", "BillingMode", "InstanceNo", "UsageStartTime", "UsageEndTime", "CostItemID", "OwnerID", "PayerID" };
-        return month + ":" + JsonSerializer.Serialize(fields.Select(f => item.Text(f, "")).ToArray());
-    }
-
     private static PageResult LocalSettings(AppSettings config) => new([
         new("tools", "后台工具", File.Exists(config.ResolveArkPath()) ? "已配置" : "未找到", $"Ark CLI：{config.ResolveArkPath()}\r\n已验证兼容版本：1.0.97\r\n使用操作菜单检查实际版本；更新需明确打开官方发布页。"),
-        new("context", "账户上下文", config.Profile.Length == 0 ? "使用 CLI 默认配置" : config.Profile, $"配置：{config.Profile}\r\n项目与地域：由官方 Profile 决定，在账户页可读取。\r\n账期：{config.BillingMonth}"),
+        new("context", "账户上下文", config.Profile.Length == 0 ? "使用 CLI 默认配置" : config.Profile, $"配置：{config.Profile}\r\n项目与地域：由官方 Profile 决定，在账户页可读取。\r\n账期：{config.ResolveBillingMonth(DateTime.Today)}{(config.BillingMonth.Length == 0 ? "（自动本月）" : "")}"),
         new("storage", "本地存储", "Windows 用户保护", $"设置和导入密钥目录：{AppPaths.DataDirectory}\r\n密钥使用 Windows DPAPI；迁移电脑或 Windows 用户后不能解密，需重新导入。")], "local");
 }
 

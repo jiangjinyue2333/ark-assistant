@@ -1,6 +1,6 @@
 # 项目结构
 
-版本：0.6。
+版本：0.7.1。
 
 方舟助手由 .NET 10 Windows Forms 主程序和 Go SDK 辅助程序组成。主程序通过独立进程调用官方工具；账户、业务流程与原生界面分层组织。
 
@@ -15,6 +15,7 @@
 | `src/ArkAssistant/Program.cs` | 应用启动和组件装配 |
 | `src/ArkAssistant/Features/Content.cs` | 页面、记录、分页和错误类型 |
 | `src/ArkAssistant/Features/PlatformContentSource.cs` | 账户、密钥、模型、费用和设置的数据来源 |
+| `src/ArkAssistant/Features/Billing.cs` | 普通账单查询、账户与账期核对、分页和金额详情 |
 | `src/ArkAssistant/Features/FreeQuota.cs` | 模型免费额度与资源包、分页查询和结果展示 |
 | `src/ArkAssistant/Features/SafeMode.cs` | 账户级安心用状态、身份与并发变化核对、单次提交和结果回读 |
 | `src/ArkAssistant/Features/KeyManagement.cs` | 密钥身份核对、创建、读取和删除 |
@@ -30,7 +31,7 @@
 | `src/ArkAssistant/Features/AudioGeneration.cs` | 模型与接入点核对、请求预览、提交与结果解析 |
 | `src/ArkAssistant/Features/Recharge.cs` | 充值金额、账户、订单和支付状态 |
 | `src/ArkAssistant/Infrastructure/AppPaths.cs` | 安装与独立运行的数据路径 |
-| `src/ArkAssistant/Infrastructure/AppSettings.cs` | 设置读写和字段校验 |
+| `src/ArkAssistant/Infrastructure/AppSettings.cs` | 设置读写、字段校验和自动本月解析 |
 | `src/ArkAssistant/Infrastructure/SecretStore.cs` | Windows 当前用户加密的密钥存储 |
 | `src/ArkAssistant/Infrastructure/ProcessRunner.cs` | 子进程执行、输出限制和取消 |
 | `src/ArkAssistant/Integrations/ArkClient.cs` | Ark CLI 命令与结果处理 |
@@ -59,7 +60,7 @@
 | `src/ArkAssistant/UI/RechargeForm.cs` | 金额、支付渠道和原订单输入 |
 | `src/ArkAssistant/UI/RechargeQrForm.cs` | 支付二维码和状态显示 |
 | `src/ArkAssistant/UI/ConfirmationForm.cs` | 操作确认、执行和结果阅读 |
-| `src/ArkAssistant/UI/InputForm.cs` | 输入字段、校验和错误定位 |
+| `src/ArkAssistant/UI/InputForm.cs` | 输入字段、校验、可阅读的保存错误和焦点恢复 |
 | `src/ArkAssistant/UI/TextViews.cs` | 只读文本、详情窗口和状态通知 |
 
 主窗口复用同一内容列表。列表浏览与焦点移动只更新本地显示，加载和写入由菜单、按钮或快捷键触发。云端写入固定身份和资源，结果不明时使用回读核对。
@@ -69,6 +70,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `src/ArkKeyApi/main.go` | 官方 Provider、有限 SDK 动作、固定服务地址及错误处理 |
+| `src/ArkKeyApi/billing.go` | 普通账单 ListBill 请求的字段、账期、账户和分页校验 |
 | `src/ArkKeyApi/recharge.go` | 充值与支付动作的请求字段和路由 |
 | `src/ArkKeyApi/speech.go` | 豆包语音服务与密钥动作、字段白名单和固定接口版本 |
 | `src/ArkKeyApi/projects.go` | 当前主体的项目查询与参数校验 |
